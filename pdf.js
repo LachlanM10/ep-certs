@@ -73,7 +73,7 @@
     function labelH(f, w) { return labelLines(f, w).length * LH(7) + (f.label ? 1 : 0); }
 
     function optionLayout(opts, w) {
-      font("normal", 8);
+      font("bold", 8); // measure as if ticked (bold), so a ticked option never runs into the next one
       const out = []; let x = 0, row = 0;
       for (const o of opts) {
         const ow = 3.4 + 1.6 + doc.getTextWidth(clean(o)) + 5;
@@ -106,7 +106,7 @@
     function inlineOpts(f, w) {
       const opts = f.type === "yesno" ? ["Yes", "No"] : f.options;
       const L = optionLayout(opts, 1e9); const last = L.items[L.items.length - 1];
-      font("normal", 8); const ow = last.x + 5 + doc.getTextWidth(clean(last.o)) + 1;
+      font("bold", 8); const ow = last.x + 5 + doc.getTextWidth(clean(last.o)) + 1;
       if (ow > w * 0.5 || !f.label) return null;
       font("bold", 7); const ll = lines(f.label, w - ow - 4);
       return ll.length <= 2 ? { ll, ow, L } : null;

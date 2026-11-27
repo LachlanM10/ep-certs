@@ -362,6 +362,11 @@ function roiFromCoc(c) {
 function shown(f, data) { return PDF.isShown(f, data); }
 function renderForm() {
   const c = current, t = T.byId(c.tpl), d = c.data;
+  if (t.renamed) for (const k of Object.keys(d)) {
+    const v = d[k];
+    if (Array.isArray(v)) d[k] = v.map((x) => t.renamed[x] || x);
+    else if (typeof v === "string" && t.renamed[v]) d[k] = t.renamed[v];
+  }
   const groupsSeen = new Set();
   app.innerHTML = `
   <header class="band"><div class="wrap">

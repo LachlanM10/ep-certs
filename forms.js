@@ -23,6 +23,7 @@
  *   auto     "today" — filled with today's date on a new certificate
  *   list     suggestions for a text field
  * Template keys:
+ *   renamed  {oldOption: newOption} — updates saved certificates when an option's wording changes
  *   attachment  true for sheets that can be attached to another certificate (printed after it)
  *   isSolar  (data) => true when this is solar work, so licence fields use the solar (PV) licence
  *   fergus   {fieldId: "site"|"contact"|"description"|"customer"} — filled from a Fergus job number
@@ -52,7 +53,7 @@
       blurb: "Certificate of Compliance with the ESC on the same sheet. Use for most jobs.",
       fergus: { location: "site", contact: "contact", desc: "description" },
       isSolar: (d) => /photovoltaic|\bpv\b|solar/i.test(d.riskSpec || "") || /4777|5033/.test(d.addStdSpec || "") || /grid-connected inverter|photovoltaic|\bpv\b|solar/i.test(d.supply || ""),
-      intro: "This form has been designed to be used by licensed electrical workers to certify that installations or part installations under Part 1 or Part 2 of AS/NZS 3000 are safe to be connected to the specified system of electrical supply.",
+      intro: "This form has been designed to be used by licensed electrical workers to certify that installations or part installations under Part 1 or Part 2 of AS/NZS 3000:2018: including Amendments 1, 2, and 3, are safe to be connected to the specified system of electrical supply.",
       footer: [CUSTOMER_COPY, BUILDING_ACT],
       sections: [
         { title: "Location and customer", fields: [
@@ -68,8 +69,8 @@
         { title: "Certificate of Compliance", fields: [
           { id: "workType", type: "multi", label: "Type of work", options: ["Addition", "Alteration", "New work"], req: true },
           { id: "risk", type: "choice", label: "The prescribed electrical work is", options: ["Low risk", "General", "High-risk"], req: true },
-          { id: "riskSpec", type: "text", label: "High-risk (specify)", showIf: { f: "risk", v: "High-risk" }, list: ["Photovoltaic system", "Mains parallel generation", "Not to AS/NZS 3000 Part 2", "Mains work"] },
-          { id: "means", type: "multi", label: "Means of compliance", options: ["Part 1 of AS/NZS 3000", "Part 2 of AS/NZS 3000"], req: true },
+          { id: "riskSpec", type: "text", label: "High-risk (specify)", showIf: { f: "risk", v: "High-risk" }, list: ["Photovoltaic system", "Mains parallel generation", "Not to Part 2 of AS/NZS 3000:2018: including Amendments 1, 2, and 3", "Mains work"] },
+          { id: "means", type: "multi", label: "Means of compliance", options: ["Part 1 of AS/NZS 3000:2018: including Amendments 1, 2, and 3", "Part 2 of AS/NZS 3000:2018: including Amendments 1, 2, and 3"], req: true },
           { id: "addStd", type: "choice", label: "Additional standards or electrical code of practice were required", options: ["No", "Yes"], req: true },
           { id: "addStdSpec", type: "text", label: "Yes (specify)", showIf: { f: "addStd", v: "Yes" }, list: ["AS/NZS 4777.1", "AS/NZS 5033", "AS/NZS 5139", "AS/NZS 4509", "AS/NZS 3019"] },
           { id: "dates", type: "text", label: "Date or range of dates that prescribed electrical work undertaken", req: true, ph: "e.g. 14/10/2026 – 16/10/2026" },
@@ -153,6 +154,7 @@
       subtitle: "Pursuant to the Electricity (Safety) Regulations 2010",
       blurb: "Inspection of high-risk work such as PV and mains parallel generation.",
       fergus: { location: "site", inspected: "description" },
+      renamed: { "Not to AS/NZS 3000 Part 2 – 6A(2)(a)(i)": "Not to Part 2 of AS/NZS 3000:2018: including Amendments 1, 2, and 3 – 6A(2)(a)(i)" },
       isSolar: (d) => (d.category || []).some((c) => /photovoltaic/i.test(c)),
       footer: ["Record of Inspection (RoI)"],
       sections: [
@@ -176,10 +178,10 @@
         ]},
         { title: "Certifying electrical work and RoI details", fields: [
           { id: "inspected", type: "textarea", rows: 2, label: "What was inspected", req: true },
-          { id: "standards", type: "textarea", rows: 2, label: "Specify the regulation(s) and companion standard(s), or identify the certified design, followed when carrying out the inspection", req: true },
+          { id: "standards", type: "textarea", rows: 2, label: "Specify the regulation(s) and companion standard(s), or identify the certified design, followed when carrying out the inspection", req: true, ph: "Electricity (Safety) Regulations 2010; AS/NZS 3000:2018: including Amendments 1, 2, and 3" },
           { id: "results", type: "textarea", rows: 2, label: "What are the results of the inspection", req: true },
           { id: "category", type: "multi", label: "High risk category", req: true, options: [
-            "Not to AS/NZS 3000 Part 2 – 6A(2)(a)(i)",
+            "Not to Part 2 of AS/NZS 3000:2018: including Amendments 1, 2, and 3 – 6A(2)(a)(i)",
             "High voltage installation – 6A(2)(a)(ii)",
             "Mains parallel generation – 6A(2)(a)(iii)",
             "Photovoltaic system – 6A(2)(a)(iv)",
@@ -211,7 +213,7 @@
       code: "TST",
       name: "Test sheet",
       title: "Electrical Test Results Schedule",
-      subtitle: "Verification tests to AS/NZS 3000 and AS/NZS 3017",
+      subtitle: "Verification tests to AS/NZS 3000:2018: including Amendments 1, 2, and 3, and AS/NZS 3017",
       blurb: "Circuit-by-circuit test results. Use on its own, or attach it to a CoC, ESC or RoI.",
       attachment: true,
       fergus: { location: "site" },
