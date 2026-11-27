@@ -13,6 +13,8 @@
  *                             minRows printed even when empty, carry: columns copied into a new row,
  *                             counter: column that counts up for each new row)
  *   sig                       finger signature (copyFrom: another sig field)
+ *   checks                    inspection checklist (rows: [{group} | {id,text,ref,crit,res:[{k,label,unit}]}],
+ *                             options: answer buttons, head: PDF column titles); value {rowId: {a, note, res}}
  *   note                      fixed wording printed on the certificate
  *   inline                    sentence with dropdown words (parts: strings and {id,options})
  * Common keys:
@@ -20,6 +22,7 @@
  *   req      must be filled before issuing
  *   showIf   {f: fieldId, v: value} — only shown when that field has that value
  *   person   {g: group, p: "name"|"reg"|"email"|"phone"|"phoneEmail"} — quick-fill from saved people
+ *   def      starting value for a new certificate
  *   auto     "today" — filled with today's date on a new certificate
  *   list     suggestions for a text field
  * Template keys:
@@ -205,6 +208,85 @@
           ]},
           { id: "sig", type: "sig", label: "Signature", w: 0.66, req: true, person: { g: "me", p: "sig" } },
           { id: "date", type: "date", label: "Date", w: 0.34, req: true, auto: "today" },
+        ]},
+      ],
+    },
+    {
+      id: "bts",
+      code: "BTS",
+      name: "BTS inspection",
+      title: "Builder's Temporary Supply (BTS) Record of Inspection & Verification Checklist",
+      subtitle: "High-risk prescribed electrical work",
+      blurb: "Inspection and testing of a builder's temporary supply pole or switchboard.",
+      intro: "Covers inspection and testing of a Builder's Temporary Supply (BTS) pole/switchboard in New Zealand under AS/NZS 3000:2018: including Amendments 1, 2, and 3, AS/NZS 3012:2019 (including ESR Schedule 2 modifications), NZECP 34:2001, and the Electricity (Safety) Regulations 2010 (ESR 72 & 74F).",
+      fergus: { location: "site" },
+      footer: ["Builder's Temporary Supply (BTS) Record of Inspection & Verification Checklist"],
+      sections: [
+        { title: "Site and installation details", fields: [
+          { id: "location", type: "text", label: "Site address", req: true, w: 0.66 },
+          { id: "network", type: "text", label: "Network operator / point of supply", w: 0.34, list: ["WEL Networks", "Counties Energy", "The Lines Company", "Waipa Networks", "Powerco"] },
+          { id: "w1Name", type: "text", label: "Installing electrician", w: 0.34, req: true, person: { g: "w1", p: "name" } },
+          { id: "w1Reg", type: "text", label: "Licence no.", w: 0.33, req: true, person: { g: "w1", p: "reg" } },
+          { id: "cocRef", type: "text", label: "Installing electrician's CoC ref no.", w: 0.33, req: true },
+          { id: "inspName", type: "text", label: "Electrical inspector", w: 0.34, req: true, person: { g: "me", p: "name" } },
+          { id: "inspReg", type: "text", label: "Licence no.", w: 0.33, req: true, person: { g: "me", p: "regInsp" } },
+          { id: "inspDate", type: "date", label: "Date of inspection", w: 0.33, req: true, auto: "today" },
+        ]},
+        { title: "1. Visual inspection & physical construction", fields: [
+          { id: "visual", type: "checks", label: "Visual inspection", req: true, head: ["Requirement", "Yes", "No", "N/A", "Result / comments"], options: ["Yes", "No", "N/A"], rows: [
+            { group: "Structure & mounting" },
+            { id: "pole", text: "BTS pole, post, or temporary support structure is sound, plumb, and stable against site vehicle movements.", ref: "AS/NZS 3012 Cl 2.3.1" },
+            { id: "height", text: "Enclosure securely mounted with socket-outlets positioned between 0.8 m and 1.8 m above the finished ground/platform level.", ref: "AS/NZS 3012 Cl 2.3.2.1" },
+            { group: "Clearances & service line (NZECP 34)" },
+            { id: "clearance", text: "Overhead service conductor ground clearance complies (min 5.5 m over vehicular access, 3.5 m over ground not traversed by vehicles).", ref: "NZECP 34 Table 2, AS/NZS 3000 Cl 3.12", res: [{ k: "m", label: "Measured", unit: "m" }] },
+            { id: "poa", text: "Point of attachment (POA) bracket and catenary stay wire securely anchored and mechanically sound.", ref: "AS/NZS 3000 Cl 3.12, NZECP 34 Cl 3.2" },
+            { id: "underground", text: "Underground consumer mains (if applicable) have correct depth of cover (min 600 mm) with orange marker tape installed halfway.", ref: "AS/NZS 3000 Cl 3.11.4", res: [{ k: "mm", label: "Depth", unit: "mm" }] },
+            { group: "Switchboard enclosure & weatherproofing" },
+            { id: "ip", text: "Weatherproof enclosure rated to minimum IP23 (or IP56 if exposed to driving spray/washdown).", ref: "AS/NZS 3012 Cl 2.3.2.1", res: [{ k: "ip", label: "Rating IP", unit: "" }] },
+            { id: "lock", text: "Lockable door or latching cover provided to prevent unauthorised tampering.", ref: "AS/NZS 3012 Cl 2.3.2.2" },
+            { id: "tieoff", text: "Lead tie-off bar or insulated bottom exit slot provided so door can fully close without pinching, cutting, or crushing flexible cords.", ref: "AS/NZS 3012 Cl 2.3.2.2" },
+            { id: "basic", text: "Basic protection maintained: all live parts shrouded and escutcheon dead-front panels secured.", ref: "AS/NZS 3000 Cl 2.10.3" },
+            { id: "label", text: "External labelling clearly identifies: \"BUILDER'S TEMPORARY SUPPLY\".", ref: "AS/NZS 3012 Cl 2.3.2.3" },
+            { group: "Main earthing system & MEN link" },
+            { id: "mec", text: "Main earthing conductor correctly sized (minimum 4 mm² copper, multi-stranded).", ref: "AS/NZS 3000 Cl 5.3.3.2", res: [{ k: "mm2", label: "Size", unit: "mm²" }] },
+            { id: "electrode", text: "Earth electrode driven to acceptable depth and connection accessible for inspection and testing.", ref: "AS/NZS 3000 Cl 5.3.6", res: [{ k: "type", label: "Type", unit: "" }] },
+            { id: "melabel", text: "Permanent label attached: \"WARNING: MAIN ELECTRICAL EARTHING CONDUCTOR - DO NOT DISCONNECT\".", ref: "AS/NZS 3000 Cl 5.5.1.3" },
+            { id: "men", text: "Removable MEN link installed connecting main neutral bar to earth bar.", ref: "AS/NZS 3000 Cl 5.3.5.1", res: [{ k: "mm2", label: "Link size", unit: "mm²" }] },
+            { group: "Switchgear & RCD protection" },
+            { id: "mainsw", text: "Main switch installed, readily accessible, and clearly marked \"MAIN SWITCH\".", ref: "AS/NZS 3000 Cl 2.3.3", res: [{ k: "a", label: "Rating", unit: "A" }] },
+            { id: "rcd", text: "All 10 A and 15 A socket-outlets protected by dedicated RCDs/RCBOs (rated residual current 30 mA or less).", ref: "AS/NZS 3012 Cl 2.5" },
+            { id: "rcdtype", text: "All RCDs are Type A, Type F, or Type B (standard Type AC RCDs are not permitted on NZ construction sites).", ref: "ESR Schedule 2 (Mod to AS/NZS 3012)", res: [{ k: "type", label: "Type", unit: "" }] },
+          ]},
+        ]},
+        { title: "2. Mandatory electrical testing (AS/NZS 3000 Section 8 & AS/NZS 3017)", fields: [
+          { id: "testing", type: "checks", label: "Electrical testing", req: true, head: ["Test", "Pass", "Fail", "N/A", "Measured result"], options: ["Pass", "Fail", "N/A"], rows: [
+            { id: "mecCont", text: "Main earthing conductor continuity", ref: "AS/NZS 3000 Cl 8.3.5", crit: "Resistance 0.5 Ω or less", res: [{ k: "v", label: "", unit: "Ω" }] },
+            { id: "electrodeR", text: "Electrode-to-earth resistance", ref: "AS/NZS 3017 Cl 3.8", crit: "Verifies effective contact with ground mass", res: [{ k: "v", label: "", unit: "Ω" }] },
+            { id: "irMains", text: "Insulation resistance (mains)", ref: "AS/NZS 3000 Cl 8.3.6", crit: "1.0 MΩ or more, tested at 500 V d.c.", res: [{ k: "v", label: "", unit: "MΩ" }] },
+            { id: "irSub", text: "Insulation resistance (subcircuits)", ref: "AS/NZS 3000 Cl 8.3.6", crit: "1.0 MΩ or more, tested at 500 V d.c.", res: [{ k: "v", label: "", unit: "MΩ" }] },
+            { id: "polMains", text: "Polarity of supply (mains)", ref: "AS/NZS 3000 Cl 8.3.7", crit: "Active / neutral correct (no transposition)" },
+            { id: "rotation", text: "Phase rotation (if 3-phase BTS)", ref: "AS/NZS 3000 Cl 8.3.7.2", crit: "Clockwise sequence (L1-L2-L3)" },
+            { id: "sockets", text: "Socket-outlet polarity & earths", ref: "AS/NZS 3000 Cl 8.3.8", crit: "Active in switch only; earth in radial slot" },
+            { id: "zs", text: "Earth fault loop impedance (Zs)", ref: "AS/NZS 3000 Cl 8.3.9", crit: "Within max allowable Zs for MCB curve", res: [{ k: "v", label: "", unit: "Ω" }] },
+            { id: "rcd1", text: "RCD 1 trip time (1 x rated residual current)", ref: "AS/NZS 3000 Cl 8.3.10", crit: "300 ms or less at 30 mA", res: [{ k: "a", label: "@ 0°", unit: "ms" }, { k: "b", label: "@ 180°", unit: "ms" }] },
+            { id: "rcd2", text: "RCD 2 trip time (1 x rated residual current)", ref: "AS/NZS 3000 Cl 8.3.10", crit: "300 ms or less at 30 mA", res: [{ k: "a", label: "@ 0°", unit: "ms" }, { k: "b", label: "@ 180°", unit: "ms" }] },
+            { id: "pushBtn", text: "RCD push-button test", ref: "AS/NZS 3012 Cl 2.5.3", crit: "Operates instantaneously (tested twice)" },
+          ]},
+        ]},
+        { title: "3. Record of Inspection (RoI) certification & WorkSafe declaration", fields: [
+          { id: "esrNote", type: "note", small: true, text: "In accordance with ESR Regulations 72 & 74F for high-risk prescribed electrical work." },
+          { id: "standards", type: "multi", label: "Standards checked against", req: true, def: ["AS/NZS 3000:2018: including Amendments 1, 2, and 3 (Wiring Rules)", "AS/NZS 3012:2019 (Construction and demolition sites, incl. ESR Schedule 2 modifications)", "NZECP 34:2001 (Electrical Safe Distances)"],
+            options: ["AS/NZS 3000:2018: including Amendments 1, 2, and 3 (Wiring Rules)", "AS/NZS 3012:2019 (Construction and demolition sites, incl. ESR Schedule 2 modifications)", "NZECP 34:2001 (Electrical Safe Distances)", "Local distribution network rules"] },
+          { id: "networkRules", type: "text", label: "Local distribution network rules", showIf: { f: "standards", v: "Local distribution network rules" } },
+          { id: "verify", type: "multi", label: "Compliance verification & sighting", req: true, options: [
+            "Installing electrician's Certificate of Compliance (CoC) sighted and attached (ESR 72(3))",
+            "High-risk work inspected and verified as electrically safe to enliven",
+          ]},
+          { id: "decl", type: "note", text: "Inspector declaration: I certify that I have inspected the high-risk prescribed electrical work described on this form in accordance with the Electricity (Safety) Regulations 2010. The work has been carried out in accordance with the specified standards, and the installation is, and will be when powered, electrically safe." },
+          { id: "sig", type: "sig", label: "Inspector signature", w: 0.5, req: true, person: { g: "me", p: "sig" } },
+          { id: "sigReg", type: "text", label: "Registration / licence number", w: 0.25, req: true, person: { g: "me", p: "regInsp" } },
+          { id: "certDate", type: "date", label: "Date of certification", w: 0.25, req: true, auto: "today" },
+          { id: "lodgeRef", type: "text", label: "WorkSafe database lodgement reference (mandatory within 20 working days per ESR 74F)" },
         ]},
       ],
     },

@@ -124,6 +124,16 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .btn.gold { background: var(--gold); color: #111110; border-color: var(--gold); }
 .btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 .btn[disabled] { opacity: .45; }
+.ck-list { display: grid; gap: 8px; }
+.ck-group { font: 700 14px/1.2 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--gold-ink); margin: 10px 0 0; }
+.ck-group:first-child { margin-top: 0; }
+.ck { border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 10px 10px 10px 12px; display: grid; gap: 8px; }
+.ck.done { border-left-color: var(--gold); }
+.ck-q { margin: 0; font-weight: 600; font-size: 14.5px; line-height: 1.35; }
+.ck-ref { margin: -4px 0 0; font-size: 12px; color: var(--muted); }
+.ck-opts .opt { min-width: 64px; justify-content: center; text-align: center; }
+.ck-res { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.ck-note { min-height: 40px; font-size: 15px; padding: 8px 10px; background: var(--surface); }
 .grid-rows { display: grid; gap: 10px; }
 .grow-card { border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); padding: 8px 10px 10px; }
 .grow-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; margin-bottom: 6px; }
@@ -306,6 +316,7 @@ function newCert(tplId, seed = {}, opts = {}) {
   const data = { ...seed };
   for (const s of t.sections) for (const f of s.fields) {
     if (f.auto === "today" && !data[f.id]) data[f.id] = today();
+    if (f.def !== undefined && data[f.id] === undefined) data[f.id] = structuredClone(f.def);
     if (f.company && !data[f.id]) data[f.id] = S.company.name;
     if (f.person && f.person.p !== "sig" && (f.person.g === "me" || f.person.g === "esc") && !data[f.id]) data[f.id] = personVal(me(), f.person.p);
     if (f.type === "inline") f.parts.forEach((p) => { if (typeof p !== "string" && !data[p.id]) data[p.id] = p.options[0]; });
@@ -574,6 +585,20 @@ function fieldHtml(f, d, groupsSeen) {
       const opts = f.type === "yesno" ? ["Yes", "No"] : f.options; const sel = Array.isArray(v) ? v : v ? [v] : [];
       return `<div class="field ${wCls(f)}" data-f="${f.id}"${hide}>${f.label ? `<div class="lbl" id="${id}-l">${esc(f.label)}${req}</div>` : ""}<div class="opts" role="group" aria-labelledby="${id}-l">${opts.map((o) => `<button type="button" class="opt${f.type === "multi" ? " multi" : ""}" data-opt="${f.id}" data-val="${esc(o)}" aria-pressed="${sel.includes(o)}">${esc(o)}</button>`).join("")}</div></div>`;
     }
+    case "checks": {
+      const vals = v || {}, opts = f.options || ["Yes", "No", "N/A"];
+      return `<div class="field" data-f="${f.id}"${hide}><div class="ck-list">${f.rows.map((r) => r.group ? `<div class="ck-group">${esc(r.group)}</div>` : (() => {
+        const rv = vals[r.id] || {};
+        return `<div class="ck${rv.a ? " done" : ""}" data-ckrow="${r.id}">
+          <p class="ck-q">${esc(r.text)}</p>
+          <p class="ck-ref">${esc(r.ref || "")}${r.crit ? ` · Accept: ${esc(r.crit)}` : ""}</p>
+          <div class="opts ck-opts">${opts.map((o) => `<button type="button" class="opt" data-ck="${f.id}" data-row="${r.id}" data-val="${esc(o)}" aria-pressed="${rv.a === o}">${esc(o)}</button>`).join("")}</div>
+          ${(r.res || []).length ? `<div class="ck-res">${r.res.map((x) => `<label class="gcell"><span>${esc(x.label || "Measured")}${x.unit ? ` <i>${esc(x.unit)}</i>` : ""}</span>
+            <input class="input mono" data-ckres="${f.id}" data-row="${r.id}" data-k="${x.k}" value="${esc((rv.res || {})[x.k])}" inputmode="${x.unit && x.unit !== "mm²" ? "decimal" : "text"}" autocomplete="off"></label>`).join("")}</div>` : ""}
+          <input class="input ck-note" data-cknote="${f.id}" data-row="${r.id}" value="${esc(rv.note)}" placeholder="Comment (optional)" autocomplete="off">
+        </div>`;
+      })()).join("")}</div></div>`;
+    }
     case "grid": {
       const rows = Array.isArray(v) && v.length ? v : [{}];
       return `<div class="field" data-f="${f.id}"${hide}>${f.label ? `<div class="lbl">${esc(f.label)}</div>` : ""}
@@ -617,6 +642,16 @@ function bindForm(c, t) {
     if (f.type === "tests") form.querySelectorAll(`[data-f="${f.id}"] [data-test]`).forEach((el) => (el.oninput = () => { d[f.id] = { ...(d[f.id] || {}), [el.dataset.test]: el.value }; changed(); }));
     if (f.type === "inline") f.parts.forEach((p) => { if (typeof p !== "string") { const el = $("#f-" + p.id); el.onchange = () => { d[p.id] = el.value; changed(); }; } });
     if (f.type === "sig") sigPad(f, c, changed);
+    if (f.type === "checks") {
+      const row = (id) => { d[f.id] = d[f.id] || {}; return (d[f.id][id] = d[f.id][id] || {}); };
+      form.querySelectorAll(`[data-ck="${f.id}"]`).forEach((b) => (b.onclick = () => {
+        const r = row(b.dataset.row); r.a = r.a === b.dataset.val ? "" : b.dataset.val;
+        b.parentElement.querySelectorAll(".opt").forEach((o) => o.setAttribute("aria-pressed", r.a === o.dataset.val));
+        b.closest(".ck").classList.toggle("done", !!r.a); b.closest(".field").classList.remove("missing"); changed();
+      }));
+      form.querySelectorAll(`[data-ckres="${f.id}"]`).forEach((el) => (el.oninput = () => { const r = row(el.dataset.row); r.res = { ...(r.res || {}), [el.dataset.k]: el.value }; changed(); }));
+      form.querySelectorAll(`[data-cknote="${f.id}"]`).forEach((el) => (el.oninput = () => { row(el.dataset.row).note = el.value; changed(); }));
+    }
     if (f.type === "grid") {
       if (!Array.isArray(d[f.id]) || !d[f.id].length) d[f.id] = [{ ...(f.counter ? { [f.counter]: "1" } : {}) }];
       form.querySelectorAll(`[data-grid="${f.id}"]`).forEach((el) => (el.oninput = () => { d[f.id][+el.dataset.r][el.dataset.k] = el.value; changed(); }));
@@ -739,7 +774,8 @@ function missingFields(c) {
   const t = T.byId(c.tpl), d = c.data, out = [];
   for (const s of t.sections) for (const f of s.fields) {
     if (!f.req || !shown(f, d)) continue;
-    const v = d[f.id]; const empty = v == null || v === "" || (Array.isArray(v) && !v.length);
+    const v = d[f.id]; let empty = v == null || v === "" || (Array.isArray(v) && !v.length);
+    if (f.type === "checks") { const left = f.rows.filter((r) => r.id && !((v || {})[r.id] || {}).a).length; empty = left > 0; if (empty) { out.push({ f, s, note: `${f.label}: ${left} item${left > 1 ? "s" : ""} not answered` }); continue; } }
     if (empty) out.push({ f, s });
   }
   return out;
@@ -750,7 +786,7 @@ function finish(c) {
   if (!miss.length) return issueSheet(c);
   miss.forEach(({ f }) => document.querySelector(`[data-f="${f.id}"]`)?.classList.add("missing"));
   sheet(`<h4>${miss.length} field${miss.length > 1 ? "s" : ""} still empty</h4>
-    <ul>${miss.slice(0, 8).map(({ f, s }) => `<li>${esc(f.label || s.title)}</li>`).join("")}${miss.length > 8 ? `<li>and ${miss.length - 8} more</li>` : ""}</ul>
+    <ul>${miss.slice(0, 8).map(({ f, s, note }) => `<li>${esc(note || f.label || s.title)}</li>`).join("")}${miss.length > 8 ? `<li>and ${miss.length - 8} more</li>` : ""}</ul>
     <div class="stack"><button class="btn primary" data-a="fix">Go to the first one</button><button class="btn" data-a="anyway">Issue anyway</button></div>`, (el, close) => {
     el.querySelector('[data-a="fix"]').onclick = () => { close(); const n = document.querySelector(`[data-f="${miss[0].f.id}"]`); n?.scrollIntoView({ behavior: "smooth", block: "center" }); n?.querySelector("input,textarea,button")?.focus({ preventScroll: true }); };
     el.querySelector('[data-a="anyway"]').onclick = () => { close(); issueSheet(c); };

@@ -97,6 +97,7 @@
         }
         case "tests": return labelH(f, w) + f.rows.length * 5.8 + 0.5;
         case "grid": return labelH(f, w) + 7 + gridRows(f).length * 5.5;
+        case "checks": return 60; // drawn by drawChecks, which runs across pages
         case "sig": return labelH(f, w) + 14.5;
       }
       return 0;
@@ -150,6 +151,60 @@
         col(C.line, "draw"); doc.setLineWidth(0.2); doc.line(M, y + 5.5, M + CW, y + 5.5);
         y += 5.5;
       });
+      y += 2.4;
+    }
+
+    // Inspection checklist: requirement + reference, tick columns, then result/comments. Runs across pages.
+    function drawChecks(f) {
+      const vals = data[f.id] || {};
+      const opts = f.options || ["Yes", "No", "N/A"];
+      const head = f.head || ["Requirement", ...opts, "Result / comments"];
+      const oc = 9, w1 = CW * 0.52, wo = oc * 3, wr = CW - w1 - wo;
+      const resText = (r, v) => (r.res || []).map((x) => {
+        const val = v.res && v.res[x.k];
+        return `${x.label ? x.label + " " : ""}${val ? val : "______"}${x.unit ? " " + x.unit : ""}`;
+      }).join("   /   ");
+      const header = () => {
+        col(C.ink, "fill"); doc.rect(M, y, CW, 6.5, "F");
+        font("bold", 6.8); col(C.white);
+        doc.text(clean(head[0]), M + 1.5, y + 4.3);
+        for (let i = 0; i < 3; i++) if (head[i + 1]) doc.text(clean(head[i + 1]), M + w1 + oc * i + oc / 2, y + 4.3, { align: "center" });
+        doc.text(clean(head[4] || ""), M + w1 + wo + 1.5, y + 4.3);
+        y += 6.5;
+      };
+      const measureRow = (r, v) => {
+        font("bold", 7.5); const tl = lines(r.text, w1 - 3);
+        font("normal", 6.3); const sub = lines([r.ref, r.crit ? "Accept: " + r.crit : ""].filter(Boolean).join("   ·   "), w1 - 3);
+        font("bold", 7.5, "courier"); const rl = r.res ? lines(resText(r, v), wr - 3) : [];
+        font("italic", 7); const nl = v.note ? lines(v.note, wr - 3) : [];
+        const left = tl.length * LH(7.5) + sub.length * LH(6.3);
+        const right = rl.length * LH(7.5) + nl.length * LH(7);
+        return { tl, sub, rl, nl, h: Math.max(left, right, 4) + 1.8 };
+      };
+      header();
+      let stripe = 0;
+      for (const r of f.rows) {
+        if (r.group) {
+          if (y + 5.5 + 10 > bottom()) { newPage(); header(); }
+          col(C.fill, "fill"); doc.rect(M, y, CW, 4.8, "F");
+          font("bold", 7.2); col(C.goldInk); doc.text(clean(r.group).toUpperCase(), M + 1.5, y + 3.4, { charSpace: 0.3 });
+          y += 4.8; stripe = 0; continue;
+        }
+        const v = vals[r.id] || {};
+        const m = measureRow(r, v);
+        if (y + m.h > bottom()) { newPage(); header(); }
+        let ty = y + 0.9 + 7.5 * 0.3528;
+        font("bold", 7.5); col(C.ink); doc.text(m.tl, M + 1.5, ty, { lineHeightFactor: 1.25 }); ty += m.tl.length * LH(7.5);
+        font("normal", 6.3); col(C.soft); if (m.sub.length) doc.text(m.sub, M + 1.5, ty - 0.4, { lineHeightFactor: 1.25 });
+        opts.forEach((o, i) => check(M + w1 + oc * i + (oc - 3.4) / 2, y + 0.9, v.a === o));
+        let ry = y + 0.9 + 7.5 * 0.3528;
+        if (m.rl.length) { font("bold", 7.5, "courier"); col(C.ink); doc.text(m.rl, M + w1 + wo + 1.5, ry, { lineHeightFactor: 1.25 }); ry += m.rl.length * LH(7.5); }
+        if (m.nl.length) { font("italic", 7); col(C.label); doc.text(m.nl, M + w1 + wo + 1.5, ry, { lineHeightFactor: 1.25 }); }
+        col(C.line, "draw"); doc.setLineWidth(0.15);
+        doc.line(M + w1, y, M + w1, y + m.h); doc.line(M + w1 + wo, y, M + w1 + wo, y + m.h);
+        doc.setLineWidth(0.2); doc.line(M, y + m.h, M + CW, y + m.h);
+        y += m.h; stripe++;
+      }
       y += 2.4;
     }
 
@@ -290,6 +345,10 @@
       if (sized.length && y + 7.5 + Math.min(sized[0].h, 40) > bottom()) newPage();
       sectionTitle(s.title);
       for (const row of sized) {
+        if (row.r.length === 1 && row.r[0].type === "checks") {
+          if (bottom() - y < 30) newPage();
+          drawChecks(row.r[0]); continue;
+        }
         if (row.r.length === 1 && row.r[0].type === "grid") {
           if (bottom() - y < 30) newPage();
           drawGrid(row.r[0]); continue;
